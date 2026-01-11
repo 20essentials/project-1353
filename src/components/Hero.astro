@@ -1,0 +1,124 @@
+<canvas id='fondo'></canvas>
+
+<style>
+  html,
+  body {
+    margin: 0;
+    height: 100vh;
+    background: #000;
+    display: flex;
+    overflow: hidden;
+  }
+
+  body:before,
+  body:after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100vw;
+    height: 100vh;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: difference;
+    background: linear-gradient(90deg, #40ab00, #e10000);
+    z-index: 1;
+  }
+</style>
+
+<script>
+  const canvas = document.getElementById('fondo') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+
+  let winW: number = (canvas.width = window.innerWidth);
+  let winH: number = (canvas.height = window.innerHeight);
+
+  let Balls: Ball[] = [];
+  const maxBalls: number = 222;
+
+  let mouse: { x: number; y: number } = { x: winW / 2, y: winH / 2 };
+
+  class Ball {
+    r: number;
+    pos: { x: number; y: number };
+    activePos: { x: number; y: number };
+    direction: { x: number; y: number };
+    colorShift: number;
+
+    constructor() {
+      this.r = 20 + Math.random() * 60;
+      this.pos = { x: Math.random() * winW, y: Math.random() * winH };
+      this.activePos = { ...this.pos };
+      this.direction = {
+        x: -4 + Math.random() * 8,
+        y: -4 + Math.random() * 8
+      };
+      this.colorShift = Math.random() * 360;
+    }
+
+    draw(): void {
+      const grad = ctx.createRadialGradient(
+        this.activePos.x,
+        this.activePos.y,
+        0,
+        this.activePos.x,
+        this.activePos.y,
+        this.r
+      );
+
+      grad.addColorStop(0, `hsl(${this.colorShift}, 100%, 80%)`);
+      grad.addColorStop(0.5, `hsl(${(this.colorShift + 60) % 360}, 100%, 40%)`);
+      grad.addColorStop(1, '#000');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(this.activePos.x, this.activePos.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      this.colorShift += 0.5;
+    }
+
+    update(): void {
+      this.activePos.x += this.direction.x;
+      this.activePos.y += this.direction.y;
+
+      if (this.activePos.x < 0 || this.activePos.x > winW) this.direction.x *= -1;
+      if (this.activePos.y < 0 || this.activePos.y > winH) this.direction.y *= -1;
+
+      const dx = mouse.x - this.activePos.x;
+      const dy = mouse.y - this.activePos.y;
+
+      this.activePos.x += dx * 0.002;
+      this.activePos.y += dy * 0.002;
+    }
+  }
+
+  const init = (): void => {
+    winW = canvas.width = window.innerWidth;
+    winH = canvas.height = window.innerHeight;
+    ctx.globalCompositeOperation = 'lighter';
+    Balls = [];
+    for (let i = 0; i < maxBalls; i++) Balls.push(new Ball());
+  };
+
+  window.addEventListener('mousemove', (e: MouseEvent) => {
+    mouse = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener('touchmove', (e: TouchEvent) => {
+    mouse = { x: e.touches[0].pageX, y: e.touches[0].pageY };
+  });
+
+  const animate = (): void => {
+    ctx.clearRect(0, 0, winW, winH);
+    requestAnimationFrame(animate);
+    Balls.forEach(b => {
+      b.update();
+      b.draw();
+    });
+  };
+
+  window.addEventListener('resize', init);
+
+  init();
+  animate();
+</script>
